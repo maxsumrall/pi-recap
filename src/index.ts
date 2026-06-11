@@ -81,7 +81,7 @@ const RECAP_SUBCOMMANDS: AutocompleteItem[] = [
   },
 ]
 
-const RECAP_SYSTEM_PROMPT = `The user stepped away and is coming back. Recap in under 40 words, 1-2 plain sentences, no markdown. Lead with the overall goal and current task, then the one next action. If a GitHub PR is central, include its URL or number. Skip root-cause narrative, fix internals, secondary to-dos, and em-dash tangents.`
+const RECAP_SYSTEM_PROMPT = `The user stepped away and is coming back. Recap in under 40 words, 1-2 plain sentences, no markdown. Lead with the overall goal and current task, then the one next action. If there is no concrete task, summarize the recent thread instead of saying the goal is to continue the conversation. If a GitHub PR is central, include its URL or number. Skip root-cause narrative, fix internals, secondary to-dos, and em-dash tangents.`
 
 interface RecapState {
   sessionActive: boolean
