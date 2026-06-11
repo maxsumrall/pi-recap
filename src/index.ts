@@ -298,6 +298,7 @@ async function generateRecap(
         maxTokens: RECAP_MAX_TOKENS,
         maxRetries: 0,
         cacheRetention: "none",
+        reasoningEffort: "none",
         timeoutMs: RECAP_REQUEST_TIMEOUT_MS,
         signal: abortController.signal,
       },
