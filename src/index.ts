@@ -13,15 +13,18 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import { pickRecapModel } from "./model-picker.js"
 import {
-  deleteRecapConfig,
+  deleteModelPreference,
   formatAuthModelKey,
   formatModelPreference,
+  formatPromptPreference,
   formatRecapModelKey,
   getAuthenticatedTextModelPreferences,
   getRecapModelAuth,
   resolveInitialModelConfig,
+  resolveInitialPromptConfig,
   saveModelPreference,
   type RecapModelConfig,
+  type RecapPromptConfig,
   type ResolvedRecapModelAuth,
 } from "./models.js"
 import { sanitizeRecapText } from "./sanitize.js"
@@ -81,12 +84,11 @@ const RECAP_SUBCOMMANDS: AutocompleteItem[] = [
   },
 ]
 
-const RECAP_SYSTEM_PROMPT = `The user stepped away and is coming back. Recap in under 40 words, 1-2 plain sentences, no markdown. Lead with the overall goal and current task, then the one next action. If there is no concrete task, summarize the recent thread instead of saying the goal is to continue the conversation. If a GitHub PR is central, include its URL or number. Skip root-cause narrative, fix internals, secondary to-dos, and em-dash tangents.`
-
 interface RecapState {
   sessionActive: boolean
   runId: number
   modelConfig: RecapModelConfig
+  promptConfig: RecapPromptConfig
   lastRecap: string
   visible: boolean
   stale: boolean
@@ -101,6 +103,7 @@ function createRecapState(): RecapState {
     sessionActive: false,
     runId: 0,
     modelConfig: { kind: "missing" },
+    promptConfig: resolveInitialPromptConfig(),
     lastRecap: "",
     visible: false,
     stale: false,
@@ -109,6 +112,11 @@ function createRecapState(): RecapState {
     abortController: undefined,
     awayTimer: undefined,
   }
+}
+
+function reloadRecapConfig(state: RecapState): void {
+  state.modelConfig = resolveInitialModelConfig()
+  state.promptConfig = resolveInitialPromptConfig()
 }
 
 function abortPendingGeneration(state: RecapState): void {
@@ -267,6 +275,8 @@ async function generateRecap(
     if (contextLeafId === state.lastAutomaticRecapContextLeafId) return
   }
 
+  reloadRecapConfig(state)
+
   if (options.manual) showLoadingWidget(ctx)
 
   const runId = state.runId
@@ -289,7 +299,7 @@ async function generateRecap(
     const response = await complete(
       auth.model,
       {
-        systemPrompt: RECAP_SYSTEM_PROMPT,
+        systemPrompt: state.promptConfig.prompt,
         messages: [buildPrompt(messages)],
       },
       {
@@ -418,7 +428,7 @@ async function configureRecapModel(
 
   try {
     if (result.action === "default") {
-      deleteRecapConfig()
+      deleteModelPreference()
       state.modelConfig = { kind: "missing" }
       notifyUser(ctx, "Recap model reset to default.", "info")
       return
@@ -486,6 +496,8 @@ async function notifyRecapStatus(
   ctx: ExtensionContext,
   state: RecapState,
 ): Promise<void> {
+  reloadRecapConfig(state)
+
   let selectedModelLine = `selected model: ${formatModelPreference(state.modelConfig)}`
   let activeModelLine: string
 
@@ -510,6 +522,7 @@ async function notifyRecapStatus(
       ? "current"
       : "stale"
     : "none"
+  const promptLine = `prompt: ${formatPromptPreference(state.promptConfig)}`
   const lastRecapLine = `last recap: ${lastRecapStatus}`
   const visibleLine = `visible: ${state.visible ? "yes" : "no"}`
   notifyUser(
@@ -518,6 +531,7 @@ async function notifyRecapStatus(
       "pi-recap status",
       selectedModelLine,
       activeModelLine,
+      promptLine,
       lastRecapLine,
       visibleLine,
     ].join("\n"),
@@ -532,7 +546,7 @@ export default function (pi: ExtensionAPI): void {
 
   pi.on("session_start", (_event, ctx) => {
     state.sessionActive = true
-    state.modelConfig = resolveInitialModelConfig()
+    reloadRecapConfig(state)
     resetRecapSession(ctx, state)
     restoreRecapState(ctx, state)
 
