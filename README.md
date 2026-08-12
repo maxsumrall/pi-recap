@@ -22,7 +22,7 @@ pi install git:github.com/maxsumrall/pi-recap
 - Automatic recap waits until the session has at least 3 completed assistant turns.
 - Automatic recap does not repeat for the same session state.
 - Recaps are shown above the editor and stored outside LLM context.
-- The default recap model is `openai-codex/gpt-5.4-mini`.
+- The default recap model is `openai-codex/gpt-5.6-luna`.
 
 ## Prompt
 
@@ -44,7 +44,7 @@ The extension stores its config at:
 
 ```json
 {
-  "model": "openai-codex/gpt-5.4-mini",
+  "model": "openai-codex/gpt-5.6-luna",
   "prompt": "The user stepped away and is coming back. Recap in under 40 words."
 }
 ```
